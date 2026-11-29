@@ -16,7 +16,7 @@
     int x=0;
     int cur=0;
     char text[1500];
-    int y=0;
+    int y=3;
 char readm(int x, int y) {
     // Вказуємо на початок буфера відеопам'яті VGA
     // volatile потрібен, щоб компілятор не оптимізував читання і не кешував його
@@ -63,25 +63,26 @@ void run_command(const char* input) {
     }
 
     if (kstrcmp(input, "help")) {
-        print("Commands: help, clear, install", 0, 14);
+        print("Commands: help, clear, install", x, y-1);
     } else if (kstrcmp(input, "clear")) {
-        print(" ",cur+1,3);
+        print(" ",cur+1,y);
         for(int i=0;i<cur;i++){
         text[i]='\0';
         }
            x=0;
           cur=0;
-          vga::print_at(cur, 3, " ", 0x71);
-        for (int i = 0; i < 80; i++) {
-            print(" ", i, 3);
+          y=3;
+          vga::print_at(x, y, " ", 0x71);
+        for (int i = 0; i < 1500; i++) {
+            print(" ", i, y);
         }
     } 
     else if (kstrcmp(input, "install")) {
         install();
-        print("install completed", 0, 14);
+        print("install completed", x, y-1);
     }
      else {
-        print("Unknown command", 0, 14);
+        print("Unknown command", x, y-1);
     }
 }
 
@@ -93,9 +94,8 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
     vga::print_at(0, 0, "OaS kernel started!", 0x17);
     vga::print_at(0, 1, "Press any key (scancode will show):", 0x17);
     //func
-    int y_pos = 1;
     bool shift_pressed = false;
-    vga::print_at(cur, 3, " ", 0x71);
+    vga::print_at(cur, y, " ", 0x71);
 
     // Буфер для текстового представлення числа
     char sectors_str[15];
@@ -114,14 +114,14 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
         if (inb(0x64) & 0x01) {
             unsigned char scancode = inb(0x60);
 
-            vga::print_at(cur, 3, " ", 0x71);
+            vga::print_at(cur, y, " ", 0x71);
             char hex_str[5];
             for(int i=0;i<5;i++){
             hex_str[i]='\0';
             }
             byte_to_hex(scancode, hex_str); // Перетворюємо у шістнадцятковий рядок
             if (scancode!=0x9C||scancode!=0x1C) {
-              print(hex_str, 36, y_pos);
+              print(hex_str, 36, 1);
             }
             
             // Якщо текст доходить до кінця екрана, оновлюємо екран
@@ -146,20 +146,25 @@ const char scancode_table[128] = {
             text[cur]='\0';
            x-=1;
           cur-=1;
-         print(" ",cur+1,3);
-          vga::print_at(cur, 3, " ", 0x71);
+         print(" ",cur+1,y);
+          vga::print_at(cur, y, " ", 0x71);
               }
          
     else if (scancode==0x1D) {
     }
             else if (scancode==0x1C){
+                print(" ",cur,y);
+                y+=2;
+                x=0;
+                cur=0;
+                print(" ",cur,y);
                 run_command(text);
                 }
             
 
             else if (scancode==0x01) {
             for(int i = 0;i<1500;i++){
-            print(" ",i,3);
+            print(" ",i,y);
             }
             }
               else{
@@ -175,15 +180,15 @@ const char scancode_table[128] = {
                 if (scancode <= 128){
                 
                 if (scancode_table[scancode] != 0) {
-               vga::print_at(cur+1, 3, " ", 0x71);
+               vga::print_at(cur+1, y, " ", 0x71);
                
                 }
                if (shift_pressed) {
-                   print(s_scancode_table[scancode],x,7);
+                   print(s_scancode_table[scancode],x,y);
                    text[cur]=s_scancode_table[scancode];
                } 
                else {
-               print(scancode_table[scancode],x,3);
+               print(scancode_table[scancode],x,y);
                text[cur]=scancode_table[scancode];
                }
                if (scancode_table[scancode] != 0) {
