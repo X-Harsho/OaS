@@ -12,7 +12,8 @@ KERNEL_SRCS = kernel/kernel.cpp \
               lib/convert.cpp \
 			  lib/raw.cpp\
 			  lib/print.cpp\
-			  lib/fs.cpp
+			  lib/fs.cpp\
+			  lib/acpi.cpp
 
 
 KERNEL_OBJS = $(patsubst %.cpp,$(BUILD)/%.o,$(KERNEL_SRCS))

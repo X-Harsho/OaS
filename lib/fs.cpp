@@ -12,7 +12,7 @@ void superblock(){
     for(int i = 0;i<32;i++){
     sector[i] = sb_32[i];
     }
-    ata_write_sector(17, sector);
+    ata_write_sector(33, sector);
 }
 //search for free block in allocation table
 int allocation_manager(){
@@ -20,8 +20,8 @@ int allocation_manager(){
     sector[i] = 0;
     }
     while(byte_am < 4096){
-        if(r2b(18, byte_am)==0){
-            w2b(18, byte_am, 1);
+        if(r2b(34, byte_am)==0){
+            w2b(34, byte_am, 1);
             return byte_am;
         }
         else{
@@ -33,7 +33,7 @@ int allocation_manager(){
 void install(){
 
     for(int i = 0;i<512;i+=2){
-       w2b(18, i, 0);
+       w2b(34, i, 0);
     }
 
 }

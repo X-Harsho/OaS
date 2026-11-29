@@ -9,7 +9,7 @@ PDPT equ 0x11000
 PD   equ 0x12000
 
 %ifndef KERNEL_SECTORS
-%define KERNEL_SECTORS 16
+%define KERNEL_SECTORS 32
 %endif
 
 ; =====================================================================

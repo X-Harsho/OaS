@@ -3,6 +3,7 @@
 #include "raw.h"
 #include "fs.h"
 #include "print.h"
+#include "acpi.h"
 #define ATA_DATA         0x1F0
 #define ATA_FEATURES     0x1F1
 #define ATA_SECTOR_COUNT 0x1F2
@@ -81,6 +82,11 @@ void run_command(const char* input) {
         install();
         print("install completed", x, y-1);
     }
+else if (kstrcmp(input, "shutdown")) {
+    if (!acpi::shutdown()) {
+        print("ACPI S5 AML parser not yet enabled", x, y - 1);
+    }
+}
      else {
         print("Unknown command", x, y-1);
     }
@@ -90,6 +96,7 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
 {
     vga::hide_hardware_cursor();
     vga::clear_screen(0x17);
+    bool acpi_ok = acpi::init();
     superblock();
     vga::print_at(0, 0, "OaS kernel started!", 0x17);
     vga::print_at(0, 1, "Press any key (scancode will show):", 0x17);
