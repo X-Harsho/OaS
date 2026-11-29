@@ -69,7 +69,7 @@ void run_command(const char* input) {
         for(int i=0;i<cur;i++){
         text[i]='\0';
         }
-           x=0;
+          x=0;
           cur=0;
           y=3;
           vga::print_at(x, y, " ", 0x71);
@@ -153,12 +153,15 @@ const char scancode_table[128] = {
     else if (scancode==0x1D) {
     }
             else if (scancode==0x1C){
-                print(" ",cur,y);
-                y+=2;
-                x=0;
+              x=0;
+              print(" ",cur,y);
+              y+=2;
+              run_command(text);
+               for(int i=0;i<cur;i++){
+                   text[i]='\0';
+               }
                 cur=0;
                 print(" ",cur,y);
-                run_command(text);
                 }
             
 
