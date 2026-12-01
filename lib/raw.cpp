@@ -138,35 +138,32 @@ unsigned int tots() {
 // false -> біт == 0
 // Читає 1 біт для сектора `target_sector` з бітової карти, що починається з `bitmap_start_lba` (за замовчуванням сектор 18).
 // Повертає true, якщо біт == 1, і false, якщо біт == 0.
-bool read_sector_bit(uint32_t target_sector, uint32_t bitmap_start_lba = 18) {
+bool read_bit_in_sector(uint32_t sector, uint32_t bit) {
+    if (bit >= 4096) return false;
+
     uint8_t buf[512];
+    ata_read_sector(sector, buf);
 
-    uint32_t lba = bitmap_start_lba + (target_sector / 4096);
-    uint32_t bit_in_sector = target_sector % 4096;
-    uint32_t byte_idx = bit_in_sector / 8;
-    uint8_t mask = static_cast<uint8_t>(1u << (bit_in_sector & 0x7u));
-
-    ata_read_sector(lba, buf);
+    uint32_t byte_idx = bit / 8;
+    uint8_t mask = static_cast<uint8_t>(1u << (bit % 8));
     return (buf[byte_idx] & mask) != 0;
 }
 
-// Записує 1 біт (`bit_val`: true -> 1, false -> 0) для сектора `target_sector`
-// у бітову карту, що починається з `bitmap_start_lba` (за замовчуванням сектор 18).
-void write_sector_bit(uint32_t target_sector, bool bit_val, uint32_t bitmap_start_lba = 18) {
+// Записує `val` (true = 1, false = 0) у біт з індексом `bit` (0..4095) у секторі `sector`
+void write_bit_in_sector(uint32_t sector, uint32_t bit, bool val) {
+    if (bit >= 4096) return;
+
     uint8_t buf[512];
+    ata_read_sector(sector, buf);
 
-    uint32_t lba = bitmap_start_lba + (target_sector / 4096);
-    uint32_t bit_in_sector = target_sector % 4096;
-    uint32_t byte_idx = bit_in_sector / 8;
-    uint8_t mask = static_cast<uint8_t>(1u << (bit_in_sector & 0x7u));
+    uint32_t byte_idx = bit / 8;
+    uint8_t mask = static_cast<uint8_t>(1u << (bit % 8));
 
-    ata_read_sector(lba, buf);
-
-    if (bit_val) {
+    if (val) {
         buf[byte_idx] |= mask;
     } else {
         buf[byte_idx] &= static_cast<uint8_t>(~mask);
     }
 
-    ata_write_sector(lba, buf);
+    ata_write_sector(sector, buf);
 }

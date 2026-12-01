@@ -9,5 +9,5 @@ inline void outw(unsigned short port, unsigned short data) ;
 void ata_write_sector(unsigned int lba, unsigned char* buffer);
 void ata_read_sector(unsigned int lba, unsigned char* buffer);
 unsigned int tots();
-void write_sector_bit(uint32_t target_sector, bool bit_val, uint32_t bitmap_start_lba = 18) ;
-bool read_sector_bit(uint32_t target_sector, uint32_t bitmap_start_lba);
+bool read_bit_in_sector(uint32_t sector, uint32_t bit) ;
+void write_bit_in_sector(uint32_t sector, uint32_t bit, bool val) ;

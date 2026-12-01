@@ -17,7 +17,50 @@
     int x=0;
     int cur=0;
     char text[1500];
-    int y=3;
+    int y=2;
+    constexpr unsigned short PIT_CH0    = 0x40;
+constexpr unsigned short PIT_CMD    = 0x43;
+constexpr unsigned int   PIT_FREQ   = 1193182;
+
+// Читає поточне значення лічильника 0-го каналу PIT
+unsigned short pit_read_count() {
+    // Команда latch count для каналу 0 (біти 7..6 = 00, біти 5..4 = 00)
+    outb(PIT_CMD, 0x00);
+    unsigned char lo = inb(PIT_CH0);
+    unsigned char hi = inb(PIT_CH0);
+    return static_cast<unsigned short>((hi << 8) | lo);
+}
+
+// Чекає приблизно `ms` мілісекунд (за один виклик до ~54 мс, тому розбиваємо по кроках)
+void sleep_ms(unsigned int ms) {
+    while (ms > 0) {
+        unsigned int chunk = (ms > 50) ? 50 : ms;
+        unsigned int ticks = (PIT_FREQ * chunk) / 1000;
+        if (ticks == 0) ticks = 1;
+        if (ticks > 0xFFFF) ticks = 0xFFFF;
+
+        // Канал 0, доступ лоба/хіба (0x30), mode 0 (interrupt on terminal count) або mode 2/3
+        // Тут використовуємо mode 2 (rate generator) з перезавантаженням лічильника:
+        outb(PIT_CMD, 0x34);
+        outb(PIT_CH0, static_cast<unsigned char>(ticks & 0xFF));
+        outb(PIT_CH0, static_cast<unsigned char>((ticks >> 8) & 0xFF));
+
+        unsigned short prev = pit_read_count();
+        unsigned int elapsed = 0;
+
+        while (elapsed < ticks) {
+            unsigned short curr = pit_read_count();
+            // Лічильник PIT іде вниз; при wrap-around додаємо різницю коректно
+            unsigned short delta = (prev >= curr)
+                ? static_cast<unsigned short>(prev - curr)
+                : static_cast<unsigned short>(prev + (0x10000u - curr));
+            elapsed += delta;
+            prev = curr;
+        }
+
+        ms -= chunk;
+    }
+}
 char readm(int x, int y) {
     // Вказуємо на початок буфера відеопам'яті VGA
     // volatile потрібен, щоб компілятор не оптимізував читання і не кешував його
@@ -64,7 +107,7 @@ void run_command(const char* input) {
     }
 
     if (kstrcmp(input, "help")) {
-        print("Commands: help, clear, install", x, y-1);
+        print("Commands: help, clear, install, shutdown, total sectors, free block", x, y-1);
     } else if (kstrcmp(input, "clear")) {
         print(" ",cur+1,y);
         for(int i=0;i<cur;i++){
@@ -83,10 +126,29 @@ void run_command(const char* input) {
         print("install completed", x, y-1);
     }
 else if (kstrcmp(input, "shutdown")) {
+    print("See you later!", x, y - 1);
+    sleep_ms(1000);
     if (!acpi::shutdown()) {
         print("ACPI S5 AML parser not yet enabled", x, y - 1);
     }
 }
+    else if(kstrcmp(input, "total sectors")){
+        char sectors_str[15];
+        itos(tots(), sectors_str);
+        print("Total sectors: ", 0, y-1);
+        print(sectors_str, 16, y-1);
+    }
+    else if(kstrcmp(input, "free block")){
+        int free_block = allocation_manager();
+        if (free_block != -1) {
+            char block_str[10];
+            itos(free_block, block_str);
+            print("Free block found: ", 0, y-1);
+            print(block_str, 18, y-1);
+        } else {
+            print("No free block found", 0, y-1);
+        }
+    }
      else {
         print("Unknown command", x, y-1);
     }
@@ -103,14 +165,6 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
     //func
     bool shift_pressed = false;
     vga::print_at(cur, y, " ", 0x71);
-
-    // Буфер для текстового представлення числа
-    char sectors_str[15];
-    itos(tots(), sectors_str);
-
-    // Виводимо на екран
-    print("Total sectors: ", 0, 2);
-    print(sectors_str, 16, 2);
     for(int i = 0;i<1500;i++){
         text[i]='\0';
     }
