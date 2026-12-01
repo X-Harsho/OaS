@@ -20,20 +20,20 @@ int allocation_manager(){
     sector[i] = 0;
     }
     while(byte_am < 4096){
-        if(r2b(34, byte_am)==0){
-            w2b(34, byte_am, 1);
+        if(read_sector_bit(byte_am, 34)==0){
+            write_sector_bit(byte_am, 1, 34);
             return byte_am;
         }
         else{
-            byte_am+=2;
+            byte_am+=1;
         }
     }
     return -1; // No free block found
 }
 void install(){
 
-    for(int i = 0;i<512;i+=2){
-       w2b(34, i, 0);
+    for(int i = 0;i<512;i+=1){
+       write_sector_bit(34, i, 0);
     }
 
 }

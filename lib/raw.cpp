@@ -10,6 +10,9 @@
 #define ATA_CMD_READ_PIO 0x20
 #define ATA_CMD_WRITE_PIO 0x30
 #define ATA_CMD_IDENTIFY 0xEC
+using uint8_t  = unsigned char;
+using uint32_t = unsigned int;
+using size_t   = unsigned long long;
 inline unsigned char inb(unsigned short port) {
     unsigned char result;
     __asm__ __volatile__("inb %1, %0" : "=a"(result) : "Nd"(port));
@@ -130,40 +133,40 @@ unsigned int tots() {
     return total_sectors;
 }
 // Читає значення 2 бітів (0..3) починаючи з біта bit_pos у секторі lba
-unsigned char r2b(unsigned int lba, unsigned int bit_pos) {
-    unsigned char buf[512];
-    unsigned char val = 0;
+// Повертає стан 1 біта для сектора `target_sector`:
+// true  -> біт == 1
+// false -> біт == 0
+// Читає 1 біт для сектора `target_sector` з бітової карти, що починається з `bitmap_start_lba` (за замовчуванням сектор 18).
+// Повертає true, якщо біт == 1, і false, якщо біт == 0.
+bool read_sector_bit(uint32_t target_sector, uint32_t bitmap_start_lba = 18) {
+    uint8_t buf[512];
 
-    for (int i = 0; i < 2; i++) {
-        unsigned int cur_bit = bit_pos + i;
-        unsigned int sec = lba + (cur_bit / 4096);
-        unsigned int sec_bit = cur_bit % 4096;
-        unsigned int byte_idx = sec_bit / 8;
-        unsigned int bit_idx = sec_bit % 8;
+    uint32_t lba = bitmap_start_lba + (target_sector / 4096);
+    uint32_t bit_in_sector = target_sector % 4096;
+    uint32_t byte_idx = bit_in_sector / 8;
+    uint8_t mask = static_cast<uint8_t>(1u << (bit_in_sector & 0x7u));
 
-        ata_read_sector(sec, buf);
-        unsigned char bit = (buf[byte_idx] >> bit_idx) & 0x01;
-        val |= (bit << i);
-    }
-
-    return val; // повертає число від 0 до 3
+    ata_read_sector(lba, buf);
+    return (buf[byte_idx] & mask) != 0;
 }
 
-// Записує значення val (0..3) у 2 біти починаючи з біта bit_pos у секторі lba
-void w2b(unsigned int lba, unsigned int bit_pos, unsigned char val) {
-    unsigned char buf[512];
+// Записує 1 біт (`bit_val`: true -> 1, false -> 0) для сектора `target_sector`
+// у бітову карту, що починається з `bitmap_start_lba` (за замовчуванням сектор 18).
+void write_sector_bit(uint32_t target_sector, bool bit_val, uint32_t bitmap_start_lba = 18) {
+    uint8_t buf[512];
 
-    for (int i = 0; i < 2; i++) {
-        unsigned int cur_bit = bit_pos + i;
-        unsigned int sec = lba + (cur_bit / 4096);
-        unsigned int sec_bit = cur_bit % 4096;
-        unsigned int byte_idx = sec_bit / 8;
-        unsigned int bit_idx = sec_bit % 8;
-        unsigned char bit = (val >> i) & 0x01;
+    uint32_t lba = bitmap_start_lba + (target_sector / 4096);
+    uint32_t bit_in_sector = target_sector % 4096;
+    uint32_t byte_idx = bit_in_sector / 8;
+    uint8_t mask = static_cast<uint8_t>(1u << (bit_in_sector & 0x7u));
 
-        ata_read_sector(sec, buf);
-        buf[byte_idx] &= ~(1U << bit_idx); // очищаємо цільовий біт
-        buf[byte_idx] |= (bit << bit_idx);  // записуємо новий біт (0 або 1)
-        ata_write_sector(sec, buf);
+    ata_read_sector(lba, buf);
+
+    if (bit_val) {
+        buf[byte_idx] |= mask;
+    } else {
+        buf[byte_idx] &= static_cast<uint8_t>(~mask);
     }
+
+    ata_write_sector(lba, buf);
 }
