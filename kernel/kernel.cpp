@@ -110,10 +110,11 @@ if(y>=25){
         cur=0;
         y=2;
         vga::print_at(x, y, " ", 0x71);
-        for (int i = 0; i < 2000; i++) {
+        for (int i = 0; i < 1840; i++) {
             print(" ", i, y);
         }
     }
+    if(y!=2){
     if (kstrcmp(input, "help")) {
         print("Commands: help, clear, install, shutdown, total sectors, free block", x, y-1);
     } else if (kstrcmp(input, "clear")) {
@@ -125,7 +126,7 @@ if(y>=25){
           cur=0;
           y=2;
           vga::print_at(x, y, " ", 0x71);
-        for (int i = 0; i < 2000; i++) {
+        for (int i = 0; i < 1840; i++) {
             print(" ", i, y);
         }
     } 
@@ -164,6 +165,7 @@ else if (kstrcmp(input, "shutdown")) {
         print("Unknown command", x, y-1);
     }
 }
+}
 
 extern "C" __attribute__((section(".entry"))) void kernel_main()
 {
@@ -176,7 +178,7 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
     //func
     bool shift_pressed = false;
     vga::print_at(cur, y, " ", 0x71);
-    for(int i = 0;i<2000;i++){
+    for(int i = 0;i<1500;i++){
         text[i]='\0';
     }
     while (true)
@@ -191,11 +193,8 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
             for(int i=0;i<5;i++){
             hex_str[i]='\0';
             }
-            byte_to_hex(scancode, hex_str); // Перетворюємо у шістнадцятковий рядок
-            if (scancode!=0x9C||scancode!=0x1C) {
-              print(hex_str, 36, 1);
-            }
-            
+            byte_to_hex(scancode, hex_str);
+            print(hex_str, 36, 1);
             // Якщо текст доходить до кінця екрана, оновлюємо екран
             
             // PS/2 Set 1 scancode table: US English keyboard
@@ -215,16 +214,15 @@ const char scancode_table[128] = {
         0, '|', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0
     };
           if(scancode==0x0E){
+            if(cur>0){
             text[cur]='\0';
-           x-=1;
-          cur-=1;
-         print(" ",cur+1,y);
-          vga::print_at(cur, y, " ", 0x71);
-              }
-         
-    else if (scancode==0x1D) {
-    }
-            else if (scancode==0x1C){
+            x-=1;
+            cur-=1;
+            print(" ",cur+1,y);
+            vga::print_at(cur, y, " ", 0x71);
+            }
+        }
+         else if (scancode==0x1C){
               x=0;
               print(" ",cur,y);
               y+=2;
@@ -234,15 +232,8 @@ const char scancode_table[128] = {
                }
                 cur=0;
                 print(" ",cur,y);
-                }
-            
-
-            else if (scancode==0x01) {
-            for(int i = 0;i<1500;i++){
-            print(" ",i,y);
             }
-            }
-              else{
+            else{
             if (scancode == 0x2A) {
                 shift_pressed = true;
     
