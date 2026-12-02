@@ -102,7 +102,7 @@ bool kstrcmp(const char* a, const char* b) {
     return a[i] == b[i];
 }
 void run_command(const char* input) {
-if(y>=25){
+if(y>=26){
         for(int i=0;i<1500;i++){
             text[i]='\0';
         }
@@ -159,7 +159,11 @@ else if (kstrcmp(input, "shutdown")) {
         }
     }
     else if(kstrcmp(input, "\0")){
-        print("The command is empty", x, y-1);
+            x=0;
+            print(" ",cur,y);
+            y-=1;
+            cur=0;
+            print(" ",cur,y);
     }
      else {
         print("Unknown command", x, y-1);
@@ -231,7 +235,7 @@ const char scancode_table[128] = {
                    text[i]='\0';
                }
                 cur=0;
-                print(" ",cur,y);
+                vga::print_at(cur, y, " ", 0x71);
             }
             else{
             if (scancode == 0x2A) {
@@ -242,7 +246,10 @@ const char scancode_table[128] = {
                 if (scancode == 0xAA || scancode == 0xB6) {
                   shift_pressed = false;
     
-                }        
+                }
+                if (scancode & 0x80) {
+                    continue;
+                }
                 if (scancode <= 128){
                 
                 if (scancode_table[scancode] != 0) {
