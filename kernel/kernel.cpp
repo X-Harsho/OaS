@@ -102,10 +102,18 @@ bool kstrcmp(const char* a, const char* b) {
     return a[i] == b[i];
 }
 void run_command(const char* input) {
-    if (input[0] == '\0') {
-        return;
+if(y>=25){
+        for(int i=0;i<1500;i++){
+            text[i]='\0';
+        }
+        x=0;
+        cur=0;
+        y=2;
+        vga::print_at(x, y, " ", 0x71);
+        for (int i = 0; i < 2000; i++) {
+            print(" ", i, y);
+        }
     }
-
     if (kstrcmp(input, "help")) {
         print("Commands: help, clear, install, shutdown, total sectors, free block", x, y-1);
     } else if (kstrcmp(input, "clear")) {
@@ -115,9 +123,9 @@ void run_command(const char* input) {
         }
           x=0;
           cur=0;
-          y=3;
+          y=2;
           vga::print_at(x, y, " ", 0x71);
-        for (int i = 0; i < 1500; i++) {
+        for (int i = 0; i < 2000; i++) {
             print(" ", i, y);
         }
     } 
@@ -149,6 +157,9 @@ else if (kstrcmp(input, "shutdown")) {
             print("No free block found", 0, y-1);
         }
     }
+    else if(kstrcmp(input, "\0")){
+        print("The command is empty", x, y-1);
+    }
      else {
         print("Unknown command", x, y-1);
     }
@@ -165,7 +176,7 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
     //func
     bool shift_pressed = false;
     vga::print_at(cur, y, " ", 0x71);
-    for(int i = 0;i<1500;i++){
+    for(int i = 0;i<2000;i++){
         text[i]='\0';
     }
     while (true)
