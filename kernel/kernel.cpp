@@ -18,6 +18,11 @@
     int cur=0;
     char text[1500];
     int y=2;
+    char buf[2]={' ','\0'};
+    char bufn[2]={' ','\0'};
+    char bufb[2]={' ','\0'};
+    int o=0;
+    int i=0;
     constexpr unsigned short PIT_CH0    = 0x40;
 constexpr unsigned short PIT_CMD    = 0x43;
 constexpr unsigned int   PIT_FREQ   = 1193182;
@@ -192,7 +197,6 @@ extern "C" __attribute__((section(".entry"))) void kernel_main()
         if (inb(0x64) & 0x01) {
             unsigned char scancode = inb(0x60);
 
-            vga::print_at(cur, y, " ", 0x71);
             char hex_str[5];
             for(int i=0;i<5;i++){
             hex_str[i]='\0';
@@ -217,15 +221,35 @@ const char scancode_table[128] = {
         0, 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~',
         0, '|', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0
     };
-          if(scancode==0x0E){
-            if(cur>0){
-            text[cur]='\0';
-            x-=1;
-            cur-=1;
-            print(" ",cur+1,y);
-            vga::print_at(cur, y, " ", 0x71);
-            }
+if (scancode == 0x0E) {
+    if (cur > 0) {
+        // 1. Зсуваємо хвіст рядка вліво, видаляючи text[cur - 1]
+        int j = cur - 1;
+        while (text[j] != '\0') {
+            text[j] = text[j + 1];
+            j++;
         }
+
+        // 2. Очищаємо рядок на екрані
+        for (int col = 0; col < 80; col++) {
+            print(" ", col, y);
+        }
+
+        // 3. Перемальовуємо текст з 0-ї колонки (локальний індекс, без глобального i/o)
+        int len = 0;
+        while (text[len] != '\0') {
+            print(text[len], len, y);
+            len++;
+        }
+
+        // 4. Оновлюємо позицію і підсвічуємо символ під курсором
+        cur -= 1;
+        x = cur;
+        buf[0] = (cur < len) ? text[cur] : ' ';
+        buf[1] = '\0';
+        vga::print_at(x, y, buf, 0x70);
+    }
+}
          else if (scancode==0x1C){
               x=0;
               print(" ",cur,y);
@@ -237,7 +261,29 @@ const char scancode_table[128] = {
                 cur=0;
                 vga::print_at(cur, y, " ", 0x71);
             }
+            else if(scancode==0x4B){
+                if(cur>0){
+                    vga::print_at(cur, y, buf, 0x17);
+                    x-=1;
+                    cur-=1;
+                    buf[0]=readm(x,y);
+                    vga::print_at(cur, y, buf, 0x70);
+                }
+            }
+            else if(scancode==0x4D){
+                 if(cur<79){
+                    vga::print_at(cur, y, buf, 0x17);
+                    x+=1;
+                    cur+=1;
+                    buf[0]=readm(x,y);
+                    vga::print_at(cur, y, buf, 0x70);
+                }
+
+            }
             else{
+                if(cur<79&&scancode!=0xCB&&scancode!=0x4B){
+                buf[0]=readm(cur,y);
+                bufn[0]=readm(cur+1,y);
             if (scancode == 0x2A) {
                 shift_pressed = true;
     
@@ -253,7 +299,7 @@ const char scancode_table[128] = {
                 if (scancode <= 128){
                 
                 if (scancode_table[scancode] != 0) {
-               vga::print_at(cur+1, y, " ", 0x71);
+               vga::print_at(x+1, y, bufn, 0x70);
                
                 }
                if (shift_pressed) {
@@ -261,6 +307,7 @@ const char scancode_table[128] = {
                    text[cur]=s_scancode_table[scancode];
                } 
                else {
+                buf[0]=readm(x,y);
                print(scancode_table[scancode],x,y);
                text[cur]=scancode_table[scancode];
                }
@@ -273,4 +320,5 @@ const char scancode_table[128] = {
           }
         }
     }
+}
     

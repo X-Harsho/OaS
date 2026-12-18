@@ -37,3 +37,20 @@ void install(){
        write_bit_in_sector(start_sector+1, i, 0);
     }
 }
+void file_metadata(char func[1]){
+    
+
+
+}
+void directory_structure(char func[1]){
+    if(func[0]=='c'){
+
+
+    }
+
+
+}
+void data_storage(){
+
+
+}
